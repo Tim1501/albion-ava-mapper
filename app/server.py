@@ -51,6 +51,9 @@ DONORS_URL = "https://raw.githubusercontent.com/Tim1501/albion-ava-mapper/main/d
 # Newest first. Shown on the Overview page under "What's new"; app/release.py uses the entry
 # of the version it publishes as the GitHub release notes.
 CHANGELOG = [
+    ("1.0.4", "2026-12-03", [
+        "Fixed: opening the app again from the tray showed a black screen instead of the app",
+    ]),
     ("1.0.3", "2026-11-27", [
         "New window with its own title bar: game data, clocks, Donate, tray and the window buttons all in one bar",
         "The window remembers its size and place, and maximizing keeps the taskbar visible",

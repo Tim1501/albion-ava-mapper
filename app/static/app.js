@@ -476,7 +476,8 @@ document.addEventListener("click", async (e) => {
     case "btnTray":
       try {
         await api("POST", "/api/minimize");
-        document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;color:#a8a29e;font:15px Inter;text-align:center">Albion Ava Mapper is running in the tray.<br>Click its icon in the “show hidden icons” area to open it again.</div>';
+        // our own window is only hidden and comes back as it was; the old browser window really closes
+        if (!CHROME) document.body.innerHTML ='<div style="display:grid;place-items:center;height:100vh;color:#a8a29e;font:15px Inter;text-align:center">Albion Ava Mapper is running in the tray.<br>Click its icon in the “show hidden icons” area to open it again.</div>';
       } catch (err) { toast(err.message, true); }
       break;
     case "btnTestCapture": {
