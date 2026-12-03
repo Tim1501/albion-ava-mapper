@@ -33,6 +33,42 @@ from urllib.parse import urlparse
 import avadata
 import capture
 
+
+def unblock_downloaded_files():
+    """Remove Windows' "downloaded from the internet" mark (the Zone.Identifier stream) from our files.
+
+    Unzipping a downloaded zip with Explorer copies that mark onto every file, and .NET then refuses to
+    load pythonnet's Python.Runtime.dll ("Failed to resolve Python.Runtime.Loader.Initialize"), so no
+    window can open. Same as right-click > Properties > Unblock on each file. Must run before pywebview
+    loads .NET.
+    """
+    if getattr(sys, "frozen", False):
+        roots = [sys._MEIPASS]  # type: ignore[attr-defined]  # the release's _internal folder
+    else:
+        import importlib.util
+        roots = []
+        for pkg in ("pythonnet", "clr_loader", "webview"):
+            try:
+                roots += list(importlib.util.find_spec(pkg).submodule_search_locations or [])
+            except Exception:  # noqa: BLE001
+                pass
+    fixed = 0
+    for root in roots:
+        for folder, _dirs, files in os.walk(root):
+            for name in files:
+                try:
+                    os.remove(os.path.join(folder, name) + ":Zone.Identifier")
+                    fixed += 1
+                except OSError:
+                    pass
+    return fixed
+
+
+try:
+    UNBLOCKED = unblock_downloaded_files()
+except Exception:  # noqa: BLE001
+    UNBLOCKED = 0
+
 try:
     import webview  # pywebview: the always-on-top overlay window
 except Exception:  # noqa: BLE001
@@ -53,6 +89,8 @@ DONORS_URL = "https://raw.githubusercontent.com/Tim1501/albion-ava-mapper/main/d
 CHANGELOG = [
     ("1.0.4", "2026-12-03", [
         "Fixed: opening the app again from the tray showed a black screen instead of the app",
+        "Fixed: on some PCs the app only showed a tray icon (\"Failed to resolve Python.Runtime.Loader.Initialize\"): "
+        "it now unblocks its own downloaded files, and opens in a browser window if its window still can't start",
     ]),
     ("1.0.3", "2026-11-27", [
         "New window with its own title bar: game data, clocks, Donate, tray and the window buttons all in one bar",
@@ -1228,7 +1266,7 @@ def already_running():
 
 
 def main():
-    global _hotkey
+    global _hotkey, _main_window, _overlay_window
     capture.make_dpi_aware()
     url = f"http://{HOST}:{PORT}/"
     open_window = "--no-browser" not in sys.argv
@@ -1261,6 +1299,8 @@ def main():
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
     log(f"Started on {url} (data: {DATA_DIR})")
+    if UNBLOCKED:
+        log(f"Removed the downloaded-file block from {UNBLOCKED} files")
     capture._trace = lambda m: log(f"  {m}")
     _hotkey = capture.Hotkeys({"read": on_hotkey, "move": on_move_hotkey}, on_hotkey_status)
     st = load_settings()
@@ -1280,6 +1320,13 @@ def main():
             webview.start(private_mode=False, storage_path=WINDOW_PROFILE)
         except Exception as e:  # noqa: BLE001
             log(f"Windows stopped: {e}")
+            if framed and not _quitting:
+                # pywebview couldn't start (.NET / WebView2 problem): still give people the app, in an
+                # Edge app window. The overlay needs pywebview, so it's off until that's fixed.
+                log("Opening the browser window instead (the overlay is not available)")
+                _main_window = _overlay_window = None
+                open_app_window(url)
+                threading.Thread(target=watch_window, daemon=True).start()
     while True:  # keep serving (also after the overlay, if it ever ends)
         time.sleep(3600)
 

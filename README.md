@@ -110,6 +110,10 @@ traffic or input.
 
 - **Something's broken.** Open **Report a bug** in the app, write what happened and press
   **Create bug report**. A zip is saved on your Desktop; send it to **@ChanaMasala** on Discord.
+- **Only the tray icon shows up, no window or overlay** (the log says *Failed to resolve
+  Python.Runtime.Loader.Initialize*). Windows blocked the downloaded files. Quit the app from its
+  tray icon, delete the folder, then right-click the downloaded zip, choose **Properties**, tick
+  **Unblock**, press **OK** and unzip it again. Version 1.0.4 and newer fix this by themselves.
 - **F8 / F9 do nothing.** The app shows an orange warning when it can't use a key. Usually an
   older copy of the app is still running (quit it from its tray icon, or end it in Task Manager),
   or another program uses the same key (pick a different one on the Overlay page). If it still
