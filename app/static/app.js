@@ -98,10 +98,13 @@ async function renderSettings() {
   $("#btnLock").classList.toggle("warn-btn", !ov.locked);
   ["#btnOverlay", "#btnLock", "#btnReset"].forEach((b) => ($(b).disabled = !SETTINGS.overlayAvailable));
   $("#ovState").innerHTML = !SETTINGS.overlayAvailable ? '<span class="st bad">Not available</span>'
-    : `<span class="st ${ov.visible ? "ok" : ""}">${ov.visible ? "Visible" : "Hidden"}</span><span class="st ${ov.locked ? "" : "warn"}">${ov.locked ? "Locked · click-through" : "Unlocked · drag it"}</span>`;
+    : `<span class="st ${ov.visible ? "ok" : ""}">${ov.visible ? "Visible" : ov.mode === "tracked" ? "Hidden until a read" : "Hidden"}</span><span class="st ${ov.locked ? "" : "warn"}">${ov.locked ? "Locked · click-through" : "Unlocked · drag it"}</span>`;
   $("#ovDot").hidden = !(ov.visible && !ov.locked);
   $("#btnTray").disabled = !SETTINGS.trayAvailable;
-  document.querySelectorAll(".size-opt").forEach((o) => { o.classList.toggle("on", o.dataset.size === (ov.size || "l")); o.disabled = !SETTINGS.overlayAvailable; });
+  document.querySelectorAll(".size-opt[data-size]").forEach((o) => { o.classList.toggle("on", o.dataset.size === (ov.size || "l")); o.disabled = !SETTINGS.overlayAvailable; });
+  document.querySelectorAll(".size-opt[data-mode]").forEach((o) => { o.classList.toggle("on", o.dataset.mode === (ov.mode || "always")); o.disabled = !SETTINGS.overlayAvailable; });
+  if (document.activeElement !== $("#showSecs")) $("#showSecs").value = ov.showSecs || 15;
+  $("#showSecs").disabled = !SETTINGS.overlayAvailable;
   if (!SETTINGS.overlayAvailable) $("#captureHint").textContent = "The overlay needs Microsoft Edge WebView2, which isn't available.";
 }
 
@@ -208,6 +211,14 @@ for (const [inp, , field] of HOTKEY_FIELDS) {
   });
 }
 $("#regionSelect").addEventListener("change", (e) => saveSetting({ region: e.target.value }));
+$("#showSecs").addEventListener("change", async (e) => {
+  try {
+    const r = await api("POST", "/api/overlay/mode", { secs: e.target.value });
+    e.target.value = r.secs;
+    toast(`The overlay hides ${r.secs} s after a read`);
+    renderSettings();
+  } catch (err) { toast(err.message, true); }
+});
 
 async function renderData() {
   renderSettings();
@@ -429,6 +440,14 @@ document.addEventListener("click", async (e) => {
       await api("POST", "/api/overlay/size", { size: t.dataset.size });
       await renderSettings();
       toast(`Overlay size: ${{ l: "Big", m: "Medium", s: "Small" }[t.dataset.size]}`);
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
+  if (t.dataset.mode && t.classList.contains("size-opt")) {
+    try {
+      await api("POST", "/api/overlay/mode", { mode: t.dataset.mode });
+      await renderSettings();
+      toast(t.dataset.mode === "always" ? "The overlay always shows" : `The overlay shows after a read, for ${$("#showSecs").value} s`);
     } catch (err) { toast(err.message, true); }
     return;
   }

@@ -247,6 +247,23 @@
     </div>
 
     <div class="panel">
+      <div class="panel-head"><h3>When it shows</h3><p>Keep the overlay on screen all the time, or let it pop up only after you read a portal and hide again by itself so it stays out of your way.</p></div>
+      <div class="size-pick mode-pick">
+        <button class="size-opt" data-mode="always">
+          <b>Always show</b>
+          <small>The overlay stays on screen until you hide it.</small>
+        </button>
+        <button class="size-opt" data-mode="tracked">
+          <b>Only when tracked</b>
+          <small>Shows up when you press the read hotkey, then hides after the seconds below. Each new read starts the countdown again.</small>
+        </button>
+      </div>
+      <label class="mode-secs" id="modeSecs">Hide it after
+        <input id="showSecs" type="number" min="3" max="300" step="1" inputmode="numeric"> seconds
+        <small>(3 to 300; only used by "Only when tracked")</small></label>
+    </div>
+
+    <div class="panel">
       <div class="panel-head"><h3>Hotkeys</h3><p>Hover a portal on the map and press the read hotkey: Albion Ava Mapper reads the tooltip around your mouse (like a screenshot, it never touches the game) and shows that zone and the portal's closing time. The move hotkey unlocks the strip so you can drag it; press it again to lock it.</p></div>
       <div class="set-grid set-3">
         <label>Read hotkey

@@ -87,6 +87,9 @@ DONORS_URL = "https://raw.githubusercontent.com/Tim1501/albion-ava-mapper/main/d
 # Newest first. Shown on the Overview page under "What's new"; app/release.py uses the entry
 # of the version it publishes as the GitHub release notes.
 CHANGELOG = [
+    ("1.0.5", "2026-12-04", [
+        "New: choose when the overlay shows: Always, or Only when tracked, where it pops up after a read and hides again after the seconds you pick (Overlay page or tray menu)",
+    ]),
     ("1.0.4", "2026-12-03", [
         "Fixed: opening the app again from the tray showed a black screen instead of the app",
         "Fixed: on some PCs the app only showed a tray icon (\"Failed to resolve Python.Runtime.Loader.Initialize\"): "
@@ -450,7 +453,8 @@ def api_donate(req):
 
 # --- settings, hotkey capture, overlay ----------------------------------------
 DEFAULT_SETTINGS = {"hotkey": "F8", "moveHotkey": "F9", "region": "medium", "shortcutsMade": False, "window": None,
-                    "overlay": {"stripX": None, "stripY": None, "visible": True, "locked": True, "size": "l"}}
+                    "overlay": {"stripX": None, "stripY": None, "visible": True, "locked": True, "size": "l",
+                                "mode": "always", "showSecs": 15}}
 # Overlay sizes: l = strip for the 180 px black bars around a 2560x1080 game on a 1440p screen,
 # m and s = smaller windows with only the important bits, for screens without black bars.
 OVERLAY_SIZES = {"l": (1000, 96), "m": (600, 64), "s": (380, 46)}
@@ -535,8 +539,83 @@ def on_hotkey():
         OVERLAY.update(id=None, error=str(e) or e.__class__.__name__, lines=[])
     finally:
         OVERLAY.update(seq=OVERLAY["seq"] + 1, at=datetime.datetime.now().isoformat(timespec="seconds"), busy=False)
-    if _overlay_window is not None and not load_settings()["overlay"].get("visible", True):
+    if overlay_mode() == "tracked":
+        peek_overlay()
+    elif _overlay_window is not None and not load_settings()["overlay"].get("visible", True):
         show_overlay(True)
+
+
+OVERLAY_MODES = ("always", "tracked")
+_hide_timer = None
+
+
+def overlay_mode():
+    m = load_settings()["overlay"].get("mode")
+    return m if m in OVERLAY_MODES else "always"
+
+
+def show_secs():
+    try:
+        return max(3, min(300, int(load_settings()["overlay"].get("showSecs") or 15)))
+    except (TypeError, ValueError):
+        return 15
+
+
+def cancel_auto_hide():
+    global _hide_timer
+    if _hide_timer is not None:
+        _hide_timer.cancel()
+        _hide_timer = None
+
+
+def peek_overlay():
+    """ "Only when tracked" mode: show the overlay now and hide it again after the set seconds.
+
+    Each new read starts the countdown over. It stays up while it's unlocked for moving."""
+    global _hide_timer
+    if _overlay_window is None:
+        return
+    cancel_auto_hide()
+    if not overlay_visible():
+        show_overlay(True)
+    if not load_settings()["overlay"].get("locked", True):
+        return  # being moved: hide once it's locked again
+
+    def auto_hide():
+        global _hide_timer
+        _hide_timer = None
+        st = load_settings()["overlay"]
+        if overlay_mode() == "tracked" and st.get("locked", True) and st.get("visible", True):
+            show_overlay(False)
+
+    _hide_timer = threading.Timer(show_secs(), auto_hide)
+    _hide_timer.daemon = True
+    _hide_timer.start()
+
+
+def set_overlay_mode(mode, secs=None):
+    changes = {}
+    if mode is not None:
+        if mode not in OVERLAY_MODES:
+            raise ApiError("Unknown overlay mode")
+        changes["mode"] = mode
+    if secs is not None:
+        try:
+            changes["showSecs"] = max(3, min(300, int(secs)))
+        except (TypeError, ValueError):
+            raise ApiError("Seconds must be a number") from None
+    save_settings({"overlay": changes})
+    if overlay_mode() == "always":
+        cancel_auto_hide()
+        show_overlay(True)
+    elif mode is not None:
+        peek_overlay()  # show it once so the change is visible, then it hides after the seconds
+    refresh_tray()
+
+
+def api_overlay_mode(req):
+    set_overlay_mode(req.body.get("mode"), req.body.get("secs"))
+    return {"ok": True, "mode": overlay_mode(), "secs": show_secs()}
 
 
 def on_hotkey_status(name, ok, text):
@@ -558,6 +637,8 @@ def on_move_hotkey():
     if _overlay_window is not None and not overlay_visible():
         show_overlay(True)
     set_locked(not load_settings()["overlay"].get("locked", True))
+    if overlay_mode() == "tracked":
+        peek_overlay()
 
 
 def default_strip_pos():
@@ -696,13 +777,22 @@ def api_put_settings(req):
     return {**s, "hotkeyStatus": HOTKEY_STATUS, "overlayAvailable": _overlay_window is not None}
 
 
+def show_overlay_now():
+    """Show button / tray: in "only when tracked" mode it hides again after the seconds."""
+    if overlay_mode() == "tracked" and _overlay_window is not None:
+        peek_overlay()
+        return True
+    return show_overlay(True)
+
+
 def api_overlay_show(req):
-    if not show_overlay(True):
+    if not show_overlay_now():
         raise ApiError("The overlay isn't available on this PC (Microsoft Edge WebView2 is missing).")
     return {"ok": True}
 
 
 def api_overlay_hide(req):
+    cancel_auto_hide()
     show_overlay(False)
     return {"ok": True}
 
@@ -721,6 +811,8 @@ def api_pick(req):
         raise ApiError("Bad zone id")
     OVERLAY.update(id=zid, score=1, text="", lines=[], error=None, closesAt=None, seq=OVERLAY["seq"] + 1,
                    at=datetime.datetime.now().isoformat(timespec="seconds"))
+    if overlay_mode() == "tracked":
+        peek_overlay()
     return {"ok": True}
 
 
@@ -730,6 +822,8 @@ def create_overlay():
     if webview is None:
         log("pywebview not available: no overlay")
         return
+    if overlay_mode() == "tracked":  # only shows up after a read
+        save_settings({"overlay": {"visible": False}})
     st = load_settings()["overlay"]
     x, y = st.get("stripX"), st.get("stripY")
     if x is None or y is None:  # first start: centred in the black bar under the game
@@ -738,7 +832,7 @@ def create_overlay():
         _overlay_window = webview.create_window(
             OVERLAY_TITLE, f"http://{HOST}:{PORT}/overlay.html", width=strip_wh()[0], height=strip_wh()[1],
             x=int(x), y=int(y), resizable=False, frameless=True, easy_drag=False, shadow=False, min_size=(200, 40),
-            on_top=True, background_color="#14110f", hidden=not st.get("visible", True))
+            on_top=True, background_color="#14110f", hidden=not st.get("visible", True) or overlay_mode() == "tracked")
     except Exception as e:  # noqa: BLE001
         log(f"Overlay could not be created: {e}")
         _overlay_window = None
@@ -793,7 +887,7 @@ def start_tray():
         menu = pystray.Menu(
             pystray.MenuItem("Open Albion Ava Mapper", lambda: api_open_window(None), default=True),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Show overlay", lambda: show_overlay(not overlay_visible()),
+            pystray.MenuItem("Show overlay", lambda: show_overlay(False) if overlay_visible() else show_overlay_now(),
                              checked=lambda item: overlay_visible(), enabled=lambda item: _overlay_window is not None),
             pystray.MenuItem("Unlocked for moving", lambda: set_locked(not ov().get("locked", True)),
                              checked=lambda item: not ov().get("locked", True), enabled=lambda item: _overlay_window is not None),
@@ -803,6 +897,12 @@ def start_tray():
                 pystray.MenuItem(label, (lambda k: lambda: set_overlay_size(k))(key), radio=True,
                                  checked=(lambda k: lambda item: overlay_size() == k)(key))
                 for key, label in (("l", "Big"), ("m", "Medium"), ("s", "Small"))]),
+                enabled=lambda item: _overlay_window is not None),
+            pystray.MenuItem("Overlay shows", pystray.Menu(
+                pystray.MenuItem("Always", lambda: set_overlay_mode("always"), radio=True,
+                                 checked=lambda item: overlay_mode() == "always"),
+                pystray.MenuItem(lambda item: f"Only after a read ({show_secs()} s)", lambda: set_overlay_mode("tracked"),
+                                 radio=True, checked=lambda item: overlay_mode() == "tracked")),
                 enabled=lambda item: _overlay_window is not None),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", lambda: shutdown_app("quit from tray")),
@@ -1149,6 +1249,7 @@ ROUTES = [
     ("POST", r"/api/overlay/lock", api_overlay_lock),
     ("POST", r"/api/overlay/reset", api_overlay_reset),
     ("POST", r"/api/overlay/size", api_overlay_size),
+    ("POST", r"/api/overlay/mode", api_overlay_mode),
     ("POST", r"/api/overlay/clear", api_overlay_clear),
     ("POST", r"/api/minimize", api_minimize),
     ("POST", r"/api/win", api_win),

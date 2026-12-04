@@ -189,3 +189,10 @@
 .small { font-size: 12.5px; margin: 0; }
 @media (max-width: 900px) { .ovw-cols, .report-cols { grid-template-columns: 1fr; } }
 .ovw-cols > .panel { align-content: start; }
+.mode-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mode-secs { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; color: var(--text); font-size: 13.5px; }
+.mode-secs input { width: 74px; padding: 6px 8px; border-radius: 6px; background: var(--field); border: 1px solid var(--border-2);
+  color: var(--text); font: 13.5px var(--mono); }
+.mode-secs input:focus { outline: none; border-color: var(--accent); }
+.mode-secs small { color: var(--faint); font-size: 12px; }
+@media (max-width: 720px) { .mode-pick { grid-template-columns: 1fr; } }
