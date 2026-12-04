@@ -87,6 +87,9 @@ DONORS_URL = "https://raw.githubusercontent.com/Tim1501/albion-ava-mapper/main/d
 # Newest first. Shown on the Overview page under "What's new"; app/release.py uses the entry
 # of the version it publishes as the GitHub release notes.
 CHANGELOG = [
+    ("1.0.6", "2026-12-04", [
+        "The overlay is now pitch black with no edge, so it blends into the game's black bars",
+    ]),
     ("1.0.5", "2026-12-04", [
         "New: choose when the overlay shows: Always, or Only when tracked, where it pops up after a read and hides again after the seconds you pick (Overlay page or tray menu)",
     ]),
@@ -832,7 +835,7 @@ def create_overlay():
         _overlay_window = webview.create_window(
             OVERLAY_TITLE, f"http://{HOST}:{PORT}/overlay.html", width=strip_wh()[0], height=strip_wh()[1],
             x=int(x), y=int(y), resizable=False, frameless=True, easy_drag=False, shadow=False, min_size=(200, 40),
-            on_top=True, background_color="#14110f", hidden=not st.get("visible", True) or overlay_mode() == "tracked")
+            on_top=True, background_color="#000000", hidden=not st.get("visible", True) or overlay_mode() == "tracked")
     except Exception as e:  # noqa: BLE001
         log(f"Overlay could not be created: {e}")
         _overlay_window = None

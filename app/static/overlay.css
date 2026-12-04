@@ -15,11 +15,12 @@
   --ov-flash: #2e1918;
   --ov-text: #e7e5e4;
 }
-html, body.ov { height: 100%; margin: 0; overflow: hidden; background: #12100e; }
+/* Pitch black, no edge: blends into Albion's black bars so the info looks like it floats on them. */
+html, body.ov { height: 100%; margin: 0; overflow: hidden; background: #000; }
 body.ov { display: block; min-height: 0; user-select: none; }
 
 .strip { position: relative; box-sizing: border-box; height: 100vh; width: 100vw; display: flex;
-  background: #12100e; border: 1px solid var(--ov-line); border-radius: 10px; padding: 10px 14px 10px 12px; overflow: hidden; }
+  background: #000; border: 1px solid transparent; border-radius: 10px; padding: 10px 14px 10px 12px; overflow: hidden; }
 .strip.unlocked { border-color: var(--ov-orange); cursor: move; }
 .drag-hint { position: absolute; top: -1px; left: 50%; transform: translateX(-50%); font: 700 9.5px var(--mono); letter-spacing: .08em;
   color: var(--ov-orange); background: #261b10; border: 1px solid var(--ov-orange); border-top: 0; border-radius: 0 0 5px 5px; padding: 0 8px; display: none; }
