@@ -5,14 +5,14 @@
 Build and publish Albion Ava Mapper.
 
     python app/release.py 1.0.1            build, commit, push, create GitHub release v1.0.1
-    python app/release.py 1.0.1 --build    only build dist/Albion-Ava-Mapper-v1.0.1.zip (to test it)
+    python app/release.py 1.0.1 --build    only build (to test it): "Albion Ava Mapper.exe" + app/dist zip
 
 First add the version at the top of CHANGELOG in app/server.py (shown on the app's Overview page
 under "What's new"; it also becomes the release notes). Then this:
 1. sets APP_VERSION in app/server.py
-2. builds the app folder with PyInstaller (folder build: single-file exes get flagged by antivirus far more)
-3. adds the current zone data, so it works right away without the first download
-4. adds "Read me.txt" and zips the one folder as Albion-Ava-Mapper-v1.0.1.zip (+ a .sha256 file)
+2. builds the 1-click "Albion Ava Mapper.exe" (one file) with PyInstaller, into the project folder
+3. zips it with the current zone data (works right away, no first download), "Read me.txt" and the
+   license as app/dist/Albion-Ava-Mapper-v1.0.1.zip (+ a .sha256 file)
 5. commits, pushes and creates the GitHub release with the zip
 
 Everyone running an older copy then sees "Update to v1.0.1" in the header.
@@ -60,8 +60,7 @@ Start it: double-click "Albion Ava Mapper.exe" in this folder.
 The first start also adds "Albion Ava Mapper - by ChanaMasala" to your Start menu and your desktop.
 
 Everything the app uses stays in this one folder:
-  Albion Ava Mapper.exe   the app
-  _internal\              the app's own files (don't change these)
+  Albion Ava Mapper.exe   the app (one file)
   data\                   your settings, saved zones, zone data and logs
 
 Move the whole folder anywhere you like (then use Data > Make shortcuts in the app to fix the shortcuts).
@@ -90,14 +89,20 @@ def build(ver):
 
     work = tempfile.mkdtemp(prefix="ava_build_")
     run(sys.executable, "make_icon.py", cwd=HERE)
-    run(sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--windowed", "--noupx",
+    run(sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed", "--noupx",
         "--name", NAME, "--icon", os.path.join(HERE, "icon.ico"),
         "--add-data", f"{os.path.join(HERE, 'static')};static",
-        "--collect-all", "winrt", "--hidden-import", "winocr", "--hidden-import", "pystray._win32",
+        "--collect-all", "webview", "--collect-all", "winrt",
+        "--hidden-import", "winocr", "--hidden-import", "pystray._win32",
         "--exclude-module", "cv2", "--exclude-module", "numpy",
         "--distpath", os.path.join(work, "dist"), "--workpath", os.path.join(work, "build"),
         "--specpath", work, "server.py", cwd=HERE)
-    folder = os.path.join(work, "dist", NAME)
+    built = os.path.join(work, "dist", NAME + ".exe")
+    exe = os.path.join(ROOT, NAME + ".exe")  # the 1-click exe in the project folder
+    shutil.copyfile(built, exe)
+    folder = os.path.join(work, "release", NAME)
+    os.makedirs(folder)
+    shutil.copyfile(built, os.path.join(folder, NAME + ".exe"))
 
     # bundle the zone data, so the app works on the first start without downloading
     game = os.path.join(ROOT, "data", "game")
@@ -108,11 +113,11 @@ def build(ver):
     else:
         print("No data/game/zones.json: the release will download the zone data on first start")
 
-    shutil.copyfile(os.path.join(ROOT, "LICENSE"), os.path.join(folder, "LICENSE.txt"))
+    shutil.copyfile(os.path.join(HERE, "LICENSE"), os.path.join(folder, "LICENSE.txt"))
     with open(os.path.join(folder, "Read me.txt"), "w", encoding="utf-8") as f:
         f.write(READ_ME.format(repo="https://github.com/Tim1501/albion-ava-mapper"))
 
-    dist = os.path.join(ROOT, "dist")
+    dist = os.path.join(HERE, "dist")
     os.makedirs(dist, exist_ok=True)
     zpath = os.path.join(dist, f"Albion-Ava-Mapper-v{ver}.zip")
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
@@ -124,7 +129,8 @@ def build(ver):
     with open(zpath + ".sha256", "w") as f:
         f.write(f"{digest}  {os.path.basename(zpath)}\n")
     shutil.rmtree(work, ignore_errors=True)
-    print(f"\nBuilt {zpath} ({os.path.getsize(zpath) / 1e6:.1f} MB)")
+    shutil.rmtree(os.path.join(HERE, "__pycache__"), ignore_errors=True)
+    print(f"\nBuilt {exe} ({os.path.getsize(exe) / 1e6:.1f} MB) and {zpath} ({os.path.getsize(zpath) / 1e6:.1f} MB)")
     return zpath
 
 

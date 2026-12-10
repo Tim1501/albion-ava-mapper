@@ -342,6 +342,24 @@ def round_corners(title, width, height, radius=12):
     return bool(user32.SetWindowRgn(hwnd, rgn, True))  # Windows owns the region from here
 
 
+def square_corners(title):
+    """Plain black rectangle: no clipped corners, and no Windows 11 rounding or 1-px window border."""
+    hwnd = user32.FindWindowW(None, title)
+    if not hwnd:
+        return False
+    user32.SetWindowRgn.argtypes = [wintypes.HWND, wintypes.HRGN, wintypes.BOOL]
+    user32.SetWindowRgn(hwnd, None, True)
+    try:
+        dwm = ctypes.windll.dwmapi
+        no_round = ctypes.c_int(1)  # DWMWCP_DONOTROUND
+        dwm.DwmSetWindowAttribute(wintypes.HWND(hwnd), 33, ctypes.byref(no_round), 4)
+        no_border = ctypes.c_uint(0xFFFFFFFE)  # DWMWA_COLOR_NONE
+        dwm.DwmSetWindowAttribute(wintypes.HWND(hwnd), 34, ctypes.byref(no_border), 4)
+    except Exception:  # noqa: BLE001  (older Windows: nothing to turn off)
+        pass
+    return True
+
+
 def set_click_through(title, on, alpha=255):
     """Locked overlay: the mouse goes straight through it to the game, and it never takes focus.
 

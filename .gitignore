@@ -11,3 +11,6 @@ __pycache__/
 # local only
 *.lnk
 .claude/
+
+# the 1-click exe (built by app/release.py; published as a GitHub release, not kept in git)
+/*.exe

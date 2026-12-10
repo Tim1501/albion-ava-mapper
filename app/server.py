@@ -77,18 +77,20 @@ except Exception:  # noqa: BLE001
 APP_NAME = "Albion Ava Mapper"                     # file names: the exe, bug reports
 APP_TITLE = "Albion Ava Mapper - by ChanaMasala"    # what people see: window, tray, shortcuts
 WINDOW_TITLE = APP_TITLE  # must match <title> in static/index.html
-APP_VERSION = "1.0.5"
+APP_VERSION = "1.0.6"
 DONATE_URL = "https://www.paypal.com/paypalme/DeepTak646"
 DISCORD_NAME = "ChanaMasala"
 REPO_URL = "https://github.com/Tim1501/albion-ava-mapper"
 # The supporters list lives in the repository, so it can be updated without a new release.
-DONORS_URL = "https://raw.githubusercontent.com/Tim1501/albion-ava-mapper/main/donors.json"
+DONORS_URL = "https://raw.githubusercontent.com/Tim1501/albion-ava-mapper/main/app/donors.json"
 
 # Newest first. Shown on the Overview page under "What's new"; app/release.py uses the entry
 # of the version it publishes as the GitHub release notes.
 CHANGELOG = [
     ("1.0.6", "2026-12-04", [
-        "The overlay is now pitch black with no edge, so it blends into the game's black bars",
+        "The overlay is now pitch black with square corners and no edge, so it blends into the game's black bars",
+        "New icon: a white script A on black",
+        "The app is now one file: just double-click Albion Ava Mapper.exe",
     ]),
     ("1.0.5", "2026-12-04", [
         "New: choose when the overlay shows: Always, or Only when tracked, where it pops up after a read and hides again after the seconds you pick (Overlay page or tray menu)",
@@ -461,7 +463,6 @@ DEFAULT_SETTINGS = {"hotkey": "F8", "moveHotkey": "F9", "region": "medium", "sho
 # Overlay sizes: l = strip for the 180 px black bars around a 2560x1080 game on a 1440p screen,
 # m and s = smaller windows with only the important bits, for screens without black bars.
 OVERLAY_SIZES = {"l": (1000, 96), "m": (600, 64), "s": (380, 46)}
-OVERLAY_RADIUS = {"l": 10, "m": 9, "s": 8}
 
 
 def overlay_size():
@@ -662,10 +663,10 @@ def reset_overlay_position():
 
 
 def style_overlay():
-    """Exact size, rounded corners, click-through when locked."""
+    """Exact size, square black corners, click-through when locked."""
     w, h = strip_wh()
     capture.fix_window_size(OVERLAY_TITLE, w, h)
-    capture.round_corners(OVERLAY_TITLE, w, h, OVERLAY_RADIUS[overlay_size()])
+    capture.square_corners(OVERLAY_TITLE)
     capture.set_click_through(OVERLAY_TITLE, load_settings()["overlay"].get("locked", True))
 
 

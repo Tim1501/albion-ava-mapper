@@ -12,7 +12,7 @@
   <a href="https://youtu.be/2yMGWnGu_BQ"><b>Watch the video</b></a>
 </p>
 
-![Albion Ava Mapper](docs/screenshot.png)
+![Albion Ava Mapper](app/docs/screenshot.png)
 
 ## Video guide
 
@@ -44,7 +44,7 @@ chests, gathering spots, dungeons, where it connects, and how long the portal st
 
 Everything comes from Albion's own game files (via [ao-bin-dumps](https://github.com/ao-data/ao-bin-dumps)), not from other sites.
 
-![Overlay](docs/overlay.png)
+![Overlay](app/docs/overlay.png)
 
 ## Before you start
 
@@ -64,8 +64,8 @@ Everything comes from Albion's own game files (via [ao-bin-dumps](https://github
 3. Open the folder and double-click **Albion Ava Mapper.exe**. The first start also adds
    **Albion Ava Mapper - by ChanaMasala** to your Start menu and your desktop.
 
-Everything stays in that one folder: the app, and a `data` folder with your settings, saved
-zones and logs. To remove it, delete the folder and the two shortcuts. If you move the folder,
+Everything stays in that one folder: the app (one file, **Albion Ava Mapper.exe**), and a `data`
+folder with your settings, saved zones and logs. To remove it, delete the folder and the two shortcuts. If you move the folder,
 use **Data > Make shortcuts** in the app to fix the shortcuts.
 
 Needs Windows 10 or 11 with Microsoft Edge (already installed on almost every PC).
@@ -113,7 +113,8 @@ traffic or input.
 - **Only the tray icon shows up, no window or overlay** (the log says *Failed to resolve
   Python.Runtime.Loader.Initialize*). Windows blocked the downloaded files. Quit the app from its
   tray icon, delete the folder, then right-click the downloaded zip, choose **Properties**, tick
-  **Unblock**, press **OK** and unzip it again. Version 1.0.4 and newer fix this by themselves.
+  **Unblock**, press **OK** and unzip it again. Version 1.0.4 and newer fix this by themselves,
+  and 1.0.6 and newer are a single exe that isn't affected.
 - **F8 / F9 do nothing.** The app shows an orange warning when it can't use a key. Usually an
   older copy of the app is still running (quit it from its tray icon, or end it in Task Manager),
   or another program uses the same key (pick a different one on the Overlay page). If it still
@@ -137,7 +138,10 @@ Chest colours follow the game's own chest names: plain = **green**, *Veteran* = 
 ## Run from source (personal use)
 
 Install [Python 3.10+](https://www.python.org/downloads/) and double-click
-**Start from source.bat**.
+**app\Start from source.bat**.
+
+Project folder: **Albion Ava Mapper.exe** (the 1-click app, built by `python app/release.py X.Y.Z --build`),
+`app\` (all the code, icon, docs and license) and `data\` (made on first start).
 
 ## Support
 
@@ -158,7 +162,7 @@ Found a bug or have an idea? Use **Report a bug** in the app, or message me on D
 ## License
 
 **© 2026 ChanaMasala. All rights reserved.** The source code is public so you can see what the
-app does, but it is **not** open source. In short (the full text is in [LICENSE](LICENSE)):
+app does, but it is **not** open source. In short (the full text is in [LICENSE](app/LICENSE)):
 
 - **Free for personal use.** Use it, and change it on your own PC for yourself.
 - **Ask first** (Discord: **@ChanaMasala**) before you share a copy or a changed version, reuse
